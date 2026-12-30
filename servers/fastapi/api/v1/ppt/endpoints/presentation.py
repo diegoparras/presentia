@@ -29,6 +29,7 @@ from models.presentation_structure_model import PresentationStructureModel
 from models.presentation_with_slides import (
     PresentationWithSlides,
 )
+from models.public_presentation import PublicPresentation
 from models.sql.template import TemplateModel
 from services.anonimal_service import anonymize_generation_inputs
 from services.documents_loader import DocumentsLoader
@@ -312,7 +313,7 @@ async def unpublish_presentation(
     return {"is_public": False}
 
 
-@PRESENTATION_ROUTER.get("/public/{token}", response_model=PresentationWithSlides)
+@PRESENTATION_ROUTER.get("/public/{token}", response_model=PublicPresentation)
 async def get_public_presentation(
     token: str, sql_session: AsyncSession = Depends(get_async_session)
 ):
@@ -334,11 +335,7 @@ async def get_public_presentation(
     )
     slides = list(slides_result)
     fonts = await _resolve_presentation_fonts(presentation, slides, sql_session)
-    return PresentationWithSlides(
-        **presentation.model_dump(),
-        slides=slides,
-        fonts=fonts,
-    )
+    return PublicPresentation.build(presentation, slides, fonts)
 
 
 @PRESENTATION_ROUTER.delete("/{id}", status_code=204)
