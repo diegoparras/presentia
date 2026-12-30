@@ -41,6 +41,8 @@ class SessionAuthMiddleware(BaseHTTPMiddleware):
         if path.startswith("/api/"):
             return True
         # PPTX export may re-fetch slide images without session/basic headers.
+        # Uvicorn solo escucha en 127.0.0.1: desde afuera las imágenes pasan por
+        # nginx, que las controla con /api/v1/auth/verify-image.
         if path.startswith("/app_data/images/"):
             return False
         if path.startswith("/app_data/"):

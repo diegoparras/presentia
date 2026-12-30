@@ -1,7 +1,13 @@
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import JSONResponse, RedirectResponse
 
+from services.database import get_async_session
+from utils.public_images import (
+    image_path_from_request_uri,
+    is_image_in_public_presentation,
+)
 from utils.simple_auth import (
     clear_session_cookie,
     create_federated_session_token,
@@ -66,6 +72,23 @@ async def verify_session(request: Request):
         "authenticated": True,
         "username": auth_status.get("username"),
     }
+
+
+@API_V1_AUTH_ROUTER.get("/verify-image")
+async def verify_image_access(
+    request: Request, sql_session: AsyncSession = Depends(get_async_session)
+):
+    """Permiso para un archivo de /app_data/images/ (lo consulta nginx, ver nginx.conf).
+
+    Alcanza con tener sesión o con que la imagen sea de una presentación publicada.
+    """
+    try:
+        return await verify_session(request)
+    except HTTPException:
+        image_path = image_path_from_request_uri(request.headers.get("X-Original-URI"))
+        if image_path and await is_image_in_public_presentation(image_path, sql_session):
+            return {"authenticated": False, "public": True}
+        raise
 
 
 @API_V1_AUTH_ROUTER.post("/setup")
