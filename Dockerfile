@@ -33,7 +33,7 @@ RUN mkdir -p /root/.cache/fastembed \
     && /opt/venv/bin/python scripts/warm_fastembed_cache.py
 
 
-FROM node:20-bookworm-slim AS nextjs-builder
+FROM node:24-bookworm-slim AS nextjs-builder
 
 WORKDIR /app/servers/nextjs
 
@@ -48,7 +48,7 @@ RUN npm run build \
     && rm -rf .next-build/cache
 
 
-FROM node:20-bookworm-slim AS assets-builder
+FROM node:24-bookworm-slim AS assets-builder
 
 WORKDIR /app
 
@@ -60,13 +60,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY package.json /app/
 
+# LiteParse 1.x pide sharp ^0.34, que tiene fallas graves en libvips/libheif y no
+# recibe arreglos. El override lo lleva a la versión corregida.
 RUN mkdir -p /app/document-extraction-liteparse \
-    && npm --prefix /app/document-extraction-liteparse init -y \
-    && npm --prefix /app/document-extraction-liteparse install @llamaindex/liteparse@1.4.0 --omit=dev
+    && cd /app/document-extraction-liteparse \
+    && npm init -y \
+    && npm pkg set overrides.sharp=^0.35.6 \
+    && npm install @llamaindex/liteparse@1.4.0 --omit=dev
 
 COPY electron/resources/document-extraction/liteparse_runner.mjs /app/document-extraction-liteparse/liteparse_runner.mjs
 COPY scripts/sync-presentation-export.cjs /app/scripts/sync-presentation-export.cjs
 # Bundled export still loads @img/sharp-* native addons from node_modules (not inlined).
+# Queda en sharp 0.34 a propósito: el exportador trae adentro el JavaScript de
+# sharp 0.34.4 y con el binario de 0.35 se cae al arrancar. Probado con v0.3.6;
+# v0.4.3 trae el mismo. Subirlo recién cuando presenton-export lo actualice.
 RUN rm -rf /app/presentation-export \
     && EXPORT_RUNTIME_ARCH="${TARGETARCH}" node /app/scripts/sync-presentation-export.cjs --force \
     && find /app/presentation-export/py -maxdepth 1 -type f -name "convert-linux-*" -exec chmod +x {} \; \
@@ -111,7 +118,7 @@ RUN set -eux; \
     if [ "$INSTALL_TESSERACT" = "true" ]; then packages="$packages tesseract-ocr tesseract-ocr-eng"; fi; \
     apt-get update; \
     apt-get install -y --no-install-recommends $packages; \
-    curl -fsSL https://deb.nodesource.com/setup_20.x | bash -; \
+    curl -fsSL https://deb.nodesource.com/setup_24.x | bash -; \
     apt-get install -y --no-install-recommends nodejs; \
     rm -rf /var/lib/apt/lists/*
 
