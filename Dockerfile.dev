@@ -38,7 +38,7 @@ RUN find /usr/share/fonts -type f ! -iname 'Noto*' -delete \
     && find /usr/share/fonts -type d -empty -delete \
     && fc-cache -fsv
 
-RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
     && apt-get install -y nodejs \
     && rm -rf /var/lib/apt/lists/*
 
@@ -46,8 +46,10 @@ COPY package.json package-lock.json /app/
 RUN npm --prefix /app install --omit=dev
 
 RUN mkdir -p /app/document-extraction-liteparse \
-    && npm --prefix /app/document-extraction-liteparse init -y \
-    && npm --prefix /app/document-extraction-liteparse install @llamaindex/liteparse@1.4.0 --omit=dev
+    && cd /app/document-extraction-liteparse \
+    && npm init -y \
+    && npm pkg set overrides.sharp=^0.35.6 \
+    && npm install @llamaindex/liteparse@1.4.0 --omit=dev
 COPY electron/resources/document-extraction/liteparse_runner.mjs /app/document-extraction-liteparse/liteparse_runner.mjs
 
 COPY scripts/sync-presentation-export.cjs /app/scripts/sync-presentation-export.cjs
