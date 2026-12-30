@@ -20,7 +20,9 @@ En runtime (Docker) conviven cuatro procesos orquestados por `start.js` detrás 
 | `/` | Next.js | 3000 |
 | `/api/v1/`, `/docs`, `/openapi.json` | FastAPI (uvicorn) | 8000 |
 | `/mcp/` | Servidor MCP (`servers/fastapi/mcp_server.py`) | 8001 |
-| `/static/`, `/app_data/` | Filesystem (nginx directo, con auth check interno) | — |
+| `/static/`, `/app_data/` | Filesystem (nginx directo; `/app_data/` con auth check interno) | — |
+
+Las imágenes (`/app_data/images/`) se entregan con sesión iniciada, o sin ella si pertenecen a una presentación publicada (`/p/<token>`). Al dejar de compartirla se cierran en el acto. El conversor a PPTX las pide desde adentro del contenedor y no necesita sesión.
 
 ```mermaid
 flowchart LR
